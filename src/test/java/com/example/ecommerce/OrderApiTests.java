@@ -42,10 +42,22 @@ class OrderApiTests {
         return objectMapper.readTree(response).get("id").asLong();
     }
 
-    private Long createOrder(Long productId) throws Exception {
+    private Long createCustomer(String email) throws Exception {
         String body = """
-                {"customerName":"Ada","productId":%d,"quantity":2,"status":"NEW"}
-                """.formatted(productId);
+                {"firstName":"Ada","lastName":"Lovelace","email":"%s","phone":"123","address":"Somewhere"}
+                """.formatted(email);
+        String response = mockMvc.perform(post("/api/customers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(response).get("id").asLong();
+    }
+
+    private Long createOrder(Long customerId, Long productId) throws Exception {
+        String body = """
+                {"customerId":%d,"productId":%d,"quantity":2,"status":"NEW"}
+                """.formatted(customerId, productId);
         String response = mockMvc.perform(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
@@ -57,11 +69,12 @@ class OrderApiTests {
     @Test
     void createsOrderAndCopiesUnitPriceFromProduct() throws Exception {
         Long productId = createProduct("SKU-ORD-CREATE");
-        Long orderId = createOrder(productId);
+        Long customerId = createCustomer("ada-create@example.com");
+        Long orderId = createOrder(customerId, productId);
 
         mockMvc.perform(get("/api/orders/{id}", orderId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.customerName").value("Ada"))
+                .andExpect(jsonPath("$.customerId").value(customerId))
                 .andExpect(jsonPath("$.productId").value(productId))
                 .andExpect(jsonPath("$.quantity").value(2))
                 .andExpect(jsonPath("$.unitPrice").value(19.99))
@@ -70,7 +83,9 @@ class OrderApiTests {
 
     @Test
     void listsOrders() throws Exception {
-        createOrder(createProduct("SKU-ORD-LIST"));
+        Long productId = createProduct("SKU-ORD-LIST");
+        Long customerId = createCustomer("ada-list@example.com");
+        createOrder(customerId, productId);
 
         mockMvc.perform(get("/api/orders"))
                 .andExpect(status().isOk())
@@ -80,23 +95,26 @@ class OrderApiTests {
     @Test
     void updatesOrder() throws Exception {
         Long productId = createProduct("SKU-ORD-UPDATE");
-        Long orderId = createOrder(productId);
+        Long customerId = createCustomer("ada-update@example.com");
+        Long orderId = createOrder(customerId, productId);
 
         String body = """
-                {"customerName":"Grace","productId":%d,"quantity":5,"status":"PAID"}
-                """.formatted(productId);
+                {"customerId":%d,"productId":%d,"quantity":5,"status":"PAID"}
+                """.formatted(customerId, productId);
         mockMvc.perform(put("/api/orders/{id}", orderId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.customerName").value("Grace"))
+                .andExpect(jsonPath("$.customerId").value(customerId))
                 .andExpect(jsonPath("$.quantity").value(5))
                 .andExpect(jsonPath("$.status").value("PAID"));
     }
 
     @Test
     void deletesOrder() throws Exception {
-        Long orderId = createOrder(createProduct("SKU-ORD-DELETE"));
+        Long productId = createProduct("SKU-ORD-DELETE");
+        Long customerId = createCustomer("ada-delete@example.com");
+        Long orderId = createOrder(customerId, productId);
 
         mockMvc.perform(delete("/api/orders/{id}", orderId))
                 .andExpect(status().isNoContent());
@@ -107,9 +125,10 @@ class OrderApiTests {
 
     @Test
     void rejectsOrderForUnknownProduct() throws Exception {
+        Long customerId = createCustomer("ada-unknown-product@example.com");
         String body = """
-                {"customerName":"Ada","productId":999999,"quantity":1,"status":"NEW"}
-                """;
+                {"customerId":%d,"productId":999999,"quantity":1,"status":"NEW"}
+                """.formatted(customerId);
         mockMvc.perform(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
@@ -118,9 +137,10 @@ class OrderApiTests {
 
     @Test
     void rejectsInvalidOrderPayload() throws Exception {
+        Long customerId = createCustomer("ada-invalid@example.com");
         String body = """
-                {"customerName":"","productId":null,"quantity":0,"status":"NEW"}
-                """;
+                {"customerId":%d,"productId":null,"quantity":0,"status":"NEW"}
+                """.formatted(customerId);
         mockMvc.perform(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))

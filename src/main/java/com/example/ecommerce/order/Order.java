@@ -2,6 +2,7 @@ package com.example.ecommerce.order;
 
 import java.math.BigDecimal;
 
+import com.example.ecommerce.customer.Customer;
 import com.example.ecommerce.product.Product;
 
 import jakarta.persistence.Column;
@@ -24,8 +25,9 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private String customerName;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "customer_id", nullable = false)
+    private Customer customer;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "product_id", nullable = false)
@@ -44,8 +46,8 @@ public class Order {
     protected Order() {
     }
 
-    public Order(String customerName, Product product, Integer quantity, BigDecimal unitPrice, OrderStatus status) {
-        this.customerName = customerName;
+    public Order(Customer customer, Product product, Integer quantity, BigDecimal unitPrice, OrderStatus status) {
+        this.customer = customer;
         this.product = product;
         this.quantity = quantity;
         this.unitPrice = unitPrice;
@@ -56,12 +58,12 @@ public class Order {
         return id;
     }
 
-    public String getCustomerName() {
-        return customerName;
+    public Customer getCustomer() {
+        return customer;
     }
 
-    public void setCustomerName(String customerName) {
-        this.customerName = customerName;
+    public void setCustomer(Customer customer) {
+        this.customer = customer;
     }
 
     public Product getProduct() {
