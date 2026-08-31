@@ -3,6 +3,8 @@ package com.example.ecommerce.product;
 import java.net.URI;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.example.ecommerce.product.ProductDtos.CreateProductRequest;
 import com.example.ecommerce.product.ProductDtos.ProductResponse;
 import com.example.ecommerce.product.ProductDtos.UpdateProductRequest;
+import com.example.ecommerce.review.ProductReviewDtos.ProductReviewResponse;
+import com.example.ecommerce.review.ProductReviewService;
 
 import jakarta.validation.Valid;
 
@@ -24,9 +28,11 @@ import jakarta.validation.Valid;
 public class ProductController {
 
     private final ProductService service;
+    private final ProductReviewService reviewService;
 
-    public ProductController(ProductService service) {
+    public ProductController(ProductService service, ProductReviewService reviewService) {
         this.service = service;
+        this.reviewService = reviewService;
     }
 
     @PostMapping
@@ -54,5 +60,10 @@ public class ProductController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{productId}/reviews")
+    public Page<ProductReviewResponse> reviews(@PathVariable Long productId, Pageable pageable) {
+        return reviewService.listByProduct(productId, pageable);
     }
 }
