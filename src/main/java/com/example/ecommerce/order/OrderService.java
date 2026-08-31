@@ -32,8 +32,10 @@ public class OrderService {
     public OrderResponse create(CreateOrderRequest request) {
         Product product = productService.findOrThrow(request.productId());
         Customer customer = customerService.findOrThrow(request.customerId());
-        Order order = new Order(
-                customer, product, request.quantity(), product.getPrice(), request.status());
+
+        Order order = new Order(customer, request.status());
+        order.getItems().add(new OrderItem(order, product, request.quantity()));
+
         return OrderResponse.from(repository.save(order));
     }
 
@@ -53,10 +55,11 @@ public class OrderService {
         Customer customer = customerService.findOrThrow(request.customerId());
 
         order.setCustomer(customer);
-        order.setProduct(product);
-        order.setQuantity(request.quantity());
-        order.setUnitPrice(product.getPrice());
         order.setStatus(request.status());
+
+        // Backward-compatible behavior: keep a single line item based on the existing API payload.
+        order.getItems().clear();
+        order.getItems().add(new OrderItem(order, product, request.quantity()));
 
         return OrderResponse.from(repository.save(order));
     }
