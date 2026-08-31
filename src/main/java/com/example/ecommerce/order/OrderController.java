@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.ecommerce.order.OrderDtos.CreateOrderRequest;
@@ -41,8 +42,8 @@ public class OrderController {
     }
 
     @GetMapping
-    public List<OrderResponse> list() {
-        return service.list();
+    public List<OrderResponse> list(@RequestParam(required = false) OrderStatus status) {
+        return service.list(status);
     }
 
     @PutMapping("/{id}")

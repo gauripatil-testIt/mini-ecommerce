@@ -45,8 +45,9 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> list() {
-        return repository.findAll().stream().map(OrderResponse::from).toList();
+    public List<OrderResponse> list(OrderStatus status) {
+        List<Order> orders = status == null ? repository.findAll() : repository.findByStatus(status);
+        return orders.stream().map(OrderResponse::from).toList();
     }
 
     public OrderResponse update(Long id, UpdateOrderRequest request) {
